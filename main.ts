@@ -19,14 +19,17 @@ const line =
 
 // The gate allows at most 200 characters; fail loudly rather than
 // silently shipping an invalid entry if the line is ever edited.
-if (line.length < 1 || line.length > 200) {
-  throw new Error(`entry line must be 1-200 characters, got ${line.length}`);
+// Count code points, not UTF-16 units, so an em dash or an emoji
+// in a future edit is measured the way the gate measures it.
+const charCount = [...line].length;
+if (charCount < 1 || charCount > 200) {
+  throw new Error(`entry line must be 1-200 characters, got ${charCount}`);
 }
-if (line.includes("\n")) {
-  throw new Error("entry must be exactly one line");
+if (line.includes("\n") || line !== line.trim()) {
+  throw new Error("entry must be exactly one line, no stray whitespace");
 }
 
 const outputPath = process.env.OUTPUT_PATH ?? "/output/entry.txt";
 mkdirSync(dirname(outputPath), { recursive: true });
 writeFileSync(outputPath, line + "\n", "utf8");
-console.log(`wrote ${line.length} characters to ${outputPath}`);
+console.log(`wrote ${charCount} characters to ${outputPath}`);
